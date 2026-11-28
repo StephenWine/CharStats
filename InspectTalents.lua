@@ -316,30 +316,29 @@ function CharStats.UpdateInspectTalentsUI()
         end
     end
 
-    local maxTextBudget = 226
-    local fontSize = 10
-    if sumTextWidth > maxTextBudget and sumTextWidth > 0 then
-        local ratio = maxTextBudget / sumTextWidth
-        fontSize = math.max(7.5, math.floor(10 * ratio * 10) / 10)
-        for t = 1, 3 do
-            if subTabs[t] then
-                local fs = getglobal("CharStatsInspectSubTab" .. t .. "Text")
-                if fs then
-                    fs:SetWidth(0)
-                    fs:SetFont("Fonts\\FRIZQT__.TTF", fontSize)
-                    textWidths[t] = fs:GetStringWidth()
+    if CharStats.IS_CLASSIC then
+        local maxTextBudget = 216
+        if sumTextWidth > maxTextBudget and sumTextWidth > 0 then
+            local ratio = maxTextBudget / sumTextWidth
+            local fontSize = math.max(7.5, math.floor(10 * ratio * 10) / 10)
+            for t = 1, 3 do
+                if subTabs[t] then
+                    local fs = getglobal("CharStatsInspectSubTab" .. t .. "Text")
+                    if fs then
+                        fs:SetWidth(0)
+                        fs:SetFont("Fonts\\FRIZQT__.TTF", fontSize)
+                        textWidths[t] = fs:GetStringWidth()
+                    end
                 end
             end
         end
-    end
 
-    for t = 1, 3 do
-        if subTabs[t] then
-            local tabName = "CharStatsInspectSubTab" .. t
-            local tabW = math.floor((textWidths[t] or 50) + 28)
-            local fs = getglobal(tabName .. "Text")
-            if fs then fs:SetWidth(0) end
-            if CharStats.IS_CLASSIC then
+        for t = 1, 3 do
+            if subTabs[t] then
+                local tabName = "CharStatsInspectSubTab" .. t
+                local tabW = math.floor((textWidths[t] or 50) + 22)
+                local fs = getglobal(tabName .. "Text")
+                if fs then fs:SetWidth(0) end
                 PanelTemplates_TabResize(subTabs[t], 0, nil, tabW, tabW)
                 subTabs[t]:SetWidth(tabW)
                 local midW = math.max(10, tabW - 24)
@@ -350,14 +349,45 @@ function CharStats.UpdateInspectTalentsUI()
                 if subTabs[t].Middle then subTabs[t].Middle:SetWidth(midW) end
                 if subTabs[t].MiddleDisabled then subTabs[t].MiddleDisabled:SetWidth(midW) end
                 if subTabs[t].HighlightTexture then subTabs[t].HighlightTexture:SetWidth(tabW) end
-            else
-                PanelTemplates_TabResize(0, subTabs[t], tabW)
-                if fs then fs:SetWidth(tabW - 10) end
+                if t == selectedTalentTab then
+                    PanelTemplates_SelectTab(subTabs[t])
+                else
+                    PanelTemplates_DeselectTab(subTabs[t])
+                end
+                if fs then
+                    fs:ClearAllPoints()
+                    fs:SetPoint("CENTER", subTabs[t], "CENTER", 0, t == selectedTalentTab and 1 or -1)
+                end
             end
-            if t == selectedTalentTab then
-                PanelTemplates_SelectTab(subTabs[t])
-            else
-                PanelTemplates_DeselectTab(subTabs[t])
+        end
+    else
+        local maxTextBudget = 226
+        if sumTextWidth > maxTextBudget and sumTextWidth > 0 then
+            local ratio = maxTextBudget / sumTextWidth
+            local fontSize = math.max(7.5, math.floor(10 * ratio * 10) / 10)
+            for t = 1, 3 do
+                if subTabs[t] then
+                    local fs = getglobal("CharStatsInspectSubTab" .. t .. "Text")
+                    if fs then
+                        fs:SetWidth(0)
+                        fs:SetFont("Fonts\\FRIZQT__.TTF", fontSize)
+                        textWidths[t] = fs:GetStringWidth()
+                    end
+                end
+            end
+        end
+
+        for t = 1, 3 do
+            if subTabs[t] then
+                local tabW = math.floor((textWidths[t] or 50) + 18)
+                PanelTemplates_TabResize(0, subTabs[t], tabW)
+                local fs = getglobal("CharStatsInspectSubTab" .. t .. "Text")
+                if fs then fs:SetWidth(tabW - 10) end
+                if t == selectedTalentTab then
+                    PanelTemplates_SelectTab(subTabs[t])
+                else
+                    PanelTemplates_DeselectTab(subTabs[t])
+                end
             end
         end
     end
@@ -524,25 +554,33 @@ function CharStats.InitInspectTalentsUI()
     bottomBar:SetBackdropBorderColor(0.85, 0.72, 0.25, 1)
 
     for t = 1, 3 do
-        local tpl = CharStats.IS_CLASSIC and "OptionsFrameTabButtonTemplate" or "TabButtonTemplate"
-        local tab = CreateFrame("Button", "CharStatsInspectSubTab" .. t, inspectTalentPanel, tpl)
-        tab:SetID(t)
-        tab:SetText("Tree " .. t)
-        if t == 1 then
-            tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 76, CharStats.IS_CLASSIC and -46 or -42)
+        local tab
+        if CharStats.IS_CLASSIC then
+            tab = CreateFrame("Button", "CharStatsInspectSubTab" .. t, inspectTalentPanel, "OptionsFrameTabButtonTemplate")
+            tab:SetID(t)
+            tab:SetText("Tree " .. t)
+            if t == 1 then
+                tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 74, -44)
+            else
+                tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", -8, 0)
+            end
+            PanelTemplates_TabResize(tab, 0)
         else
-            tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", CharStats.IS_CLASSIC and -10 or -6, 0)
+            tab = CreateFrame("Button", "CharStatsInspectSubTab" .. t, inspectTalentPanel, "TabButtonTemplate")
+            tab:SetID(t)
+            tab:SetText("Tree " .. t)
+            if t == 1 then
+                tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 76, -42)
+            else
+                tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", -6, 0)
+            end
+            PanelTemplates_TabResize(-10, tab)
         end
         local tabIdx = t
         tab:SetScript("OnClick", function()
             selectedTalentTab = tabIdx
             CharStats.UpdateInspectTalentsUI()
         end)
-        if CharStats.IS_CLASSIC then
-            PanelTemplates_TabResize(tab, 0)
-        else
-            PanelTemplates_TabResize(-10, tab)
-        end
         subTabs[t] = tab
     end
 
