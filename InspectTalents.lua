@@ -359,7 +359,7 @@ function CharStats.UpdateInspectTalentsUI()
                     labelFS:ClearAllPoints()
                     labelFS:SetWidth(tabW)
                     labelFS:SetJustifyH("CENTER")
-                    labelFS:SetPoint("CENTER", subTabs[t], "CENTER", 0, t == selectedTalentTab and -2 or -3)
+                    labelFS:SetPoint("CENTER", subTabs[t], "CENTER", 0, t == selectedTalentTab and -5 or -6)
                 end
             end
         end
@@ -563,7 +563,7 @@ function CharStats.InitInspectTalentsUI()
             tab:SetID(t)
             tab:SetText("Tree " .. t)
             if t == 1 then
-                tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 74, -48)
+                tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 74, -41)
             else
                 tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", -8, 0)
             end
