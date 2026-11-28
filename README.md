@@ -13,7 +13,7 @@ Other character stats are only 100% accuired if they also using the addon, and c
 
 **Inspect Talent Trees**
 
-
+<img width="706" height="560" alt="image" src="https://github.com/user-attachments/assets/5a5e0e97-e611-4f99-a830-ab51f8d6dba5" />
 
 ## Installation
 
