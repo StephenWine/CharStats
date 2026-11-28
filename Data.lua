@@ -1255,7 +1255,25 @@ function Data:GetMeleeMissBoss(unit)
         end
         return string.format("%.2f%%", mhMiss)
     end
-    local baseMiss = self:HasOffhandWeapon(unit) and 27 or 8
+    local _, race = UnitRace(unit)
+    local mhSkill = (UnitLevel(unit) or 60) * 5
+    local mhLink = GetInventoryItemLink(unit, 16)
+    if mhLink and (race == "Human" or race == "Orc") then
+        scanTip:ClearLines()
+        scanTip:SetInventoryItem(unit, 16)
+        for line = 1, scanTip:NumLines() do
+            local rObj = getglobal("CharStatsScanTooltipTextRight" .. line)
+            local rTxt = rObj and string.lower(rObj:GetText() or "") or ""
+            if race == "Human" and (string.find(rTxt, "sword") or string.find(rTxt, "mace")) then
+                mhSkill = mhSkill + 5; break
+            elseif race == "Orc" and string.find(rTxt, "axe") then
+                mhSkill = mhSkill + 5; break
+            end
+        end
+    end
+    local delta = enemyDef - mhSkill
+    local singleMiss = (delta > 10) and (6 + delta * 0.2) or (5 + delta * 0.1)
+    local baseMiss = self:HasOffhandWeapon(unit) and (singleMiss + 19) or singleMiss
     return string.format("%.2f%%", math.max(0, baseMiss - hit))
 end
 
@@ -1338,7 +1356,26 @@ function Data:GetRangedMissBoss(unit)
         local rBaseMiss = (rDelta > 10) and (6 + rDelta * 0.2) or (5 + rDelta * 0.1)
         return string.format("%.2f%%", math.max(0, math.min(100, rBaseMiss - hit)))
     end
-    return string.format("%.2f%%", math.max(0, 8 - hit))
+    local _, race = UnitRace(unit)
+    local rSkill = (UnitLevel(unit) or 60) * 5
+    local rLink = GetInventoryItemLink(unit, 18)
+    if rLink and (race == "Dwarf" or race == "Troll") then
+        scanTip:ClearLines()
+        scanTip:SetInventoryItem(unit, 18)
+        for line = 1, scanTip:NumLines() do
+            local rObj = getglobal("CharStatsScanTooltipTextRight" .. line)
+            local rTxt = rObj and string.lower(rObj:GetText() or "") or ""
+            if race == "Dwarf" and string.find(rTxt, "gun") then
+                rSkill = rSkill + 5; break
+            elseif race == "Troll" and string.find(rTxt, "bow") then
+                rSkill = rSkill + 5; break
+            end
+        end
+    end
+    local enemyDef = ((UnitLevel(unit) or 60) + 3) * 5
+    local delta = enemyDef - rSkill
+    local baseMiss = (delta > 10) and (6 + delta * 0.2) or (5 + delta * 0.1)
+    return string.format("%.2f%%", math.max(0, baseMiss - hit))
 end
 
 function Data:GetRangedSpeed(unit)
@@ -1527,6 +1564,14 @@ function Data:GetSpecificSpellCrit(catKey, unit)
         local baseNum = tonumber((string.gsub(CharStats.InspectedStats.sCrit, "%%", ""))) or 0
         return string.format("%.2f%%", baseNum + bonus)
     end
+    if unit == "player" and CharStats.IS_CLASSIC and GetSpellCritChance then
+        local minCrit = GetSpellCritChance(2) or 0
+        for school = 3, 7 do
+            local c = GetSpellCritChance(school) or 0
+            if c < minCrit then minCrit = c end
+        end
+        return string.format("%.2f%%", minCrit + bonus)
+    end
     local _, _, _, int = GetUnitStats(unit, b)
     local _, class = UnitClass(unit)
     local intCrit = 0
@@ -1545,6 +1590,13 @@ function Data:GetSpellCritCategoryDetails(catKey, unit)
     local baseTotal = 0
     if unit == "target" and CharStats.InspectedStats and CharStats.InspectedStats.sCrit then
         baseTotal = tonumber((string.gsub(CharStats.InspectedStats.sCrit, "%%", ""))) or 0
+    elseif unit == "player" and CharStats.IS_CLASSIC and GetSpellCritChance then
+        local minCrit = GetSpellCritChance(2) or 0
+        for school = 3, 7 do
+            local c = GetSpellCritChance(school) or 0
+            if c < minCrit then minCrit = c end
+        end
+        baseTotal = minCrit
     else
         local _, _, _, int = GetUnitStats(unit, b)
         local _, class = UnitClass(unit)
