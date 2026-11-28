@@ -335,14 +335,18 @@ function CharStats.UpdateInspectTalentsUI()
 
     for t = 1, 3 do
         if subTabs[t] then
-            local tabW = math.floor((textWidths[t] or 50) + 18)
+            local tabW = math.floor((textWidths[t] or 50) + 24)
+            local fs = getglobal("CharStatsInspectSubTab" .. t .. "Text")
+            if fs then fs:SetWidth(0) end
             if CharStats.IS_CLASSIC then
-                PanelTemplates_TabResize(subTabs[t], 0, tabW)
+                PanelTemplates_TabResize(subTabs[t], 0, nil, tabW, tabW)
+                subTabs[t]:SetWidth(tabW)
+                if subTabs[t].Middle then subTabs[t].Middle:SetWidth(math.max(10, tabW - 20)) end
+                if subTabs[t].HighlightTexture then subTabs[t].HighlightTexture:SetWidth(tabW) end
             else
                 PanelTemplates_TabResize(0, subTabs[t], tabW)
+                if fs then fs:SetWidth(tabW - 10) end
             end
-            local fs = getglobal("CharStatsInspectSubTab" .. t .. "Text")
-            if fs then fs:SetWidth(tabW - 10) end
             if t == selectedTalentTab then
                 PanelTemplates_SelectTab(subTabs[t])
             else
@@ -417,6 +421,14 @@ function CharStats.UpdateInspectTalentsUI()
             end
         end
     end
+end
+
+function CharStats.ResetInspectTalents()
+    lastInspectedName = nil
+    selectedTalentTab = 1
+    CharStats.InspectedPlayer = nil
+    CharStats.InspectedStats = nil
+    CharStats.InspectedTalents = nil
 end
 
 function CharStats.InitInspectTalentsUI()
@@ -505,13 +517,14 @@ function CharStats.InitInspectTalentsUI()
     bottomBar:SetBackdropBorderColor(0.85, 0.72, 0.25, 1)
 
     for t = 1, 3 do
-        local tab = CreateFrame("Button", "CharStatsInspectSubTab" .. t, inspectTalentPanel, CharStats.IS_CLASSIC and "CharacterFrameTabButtonTemplate" or "TabButtonTemplate")
+        local tpl = CharStats.IS_CLASSIC and "OptionsFrameTabButtonTemplate" or "TabButtonTemplate"
+        local tab = CreateFrame("Button", "CharStatsInspectSubTab" .. t, inspectTalentPanel, tpl)
         tab:SetID(t)
         tab:SetText("Tree " .. t)
         if t == 1 then
-            tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 76, -42)
+            tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 76, CharStats.IS_CLASSIC and -46 or -42)
         else
-            tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", -6, 0)
+            tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", CharStats.IS_CLASSIC and -10 or -6, 0)
         end
         local tabIdx = t
         tab:SetScript("OnClick", function()
@@ -519,7 +532,7 @@ function CharStats.InitInspectTalentsUI()
             CharStats.UpdateInspectTalentsUI()
         end)
         if CharStats.IS_CLASSIC then
-            PanelTemplates_TabResize(tab, -10)
+            PanelTemplates_TabResize(tab, 0)
         else
             PanelTemplates_TabResize(-10, tab)
         end

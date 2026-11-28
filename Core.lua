@@ -638,10 +638,14 @@ local function InitInspectUI()
 
     local origInspectShow = InspectFrame:GetScript("OnShow")
     InspectFrame:SetScript("OnShow", function(self)
-        if origInspectShow then origInspectShow(self) end
+        if origInspectShow then
+            if CharStats.IS_CLASSIC then origInspectShow(self) else origInspectShow() end
+        end
+        if CharStats.ResetInspectTalents then CharStats.ResetInspectTalents() end
         if UnitExists("target") then
             Data:RequestInspectData(UnitName("target"))
         end
+        if CharStats.UpdateInspectTalentsUI then CharStats.UpdateInspectTalentsUI() end
         if CharStatsDB.inspectIsOpen then
             inspectPanel:Show()
             RefreshPanel(inspectPanel)
@@ -653,7 +657,10 @@ local function InitInspectUI()
 
     local origInspectHide = InspectFrame:GetScript("OnHide")
     InspectFrame:SetScript("OnHide", function(self)
-        if origInspectHide then origInspectHide(self) end
+        if origInspectHide then
+            if CharStats.IS_CLASSIC then origInspectHide(self) else origInspectHide() end
+        end
+        if CharStats.ResetInspectTalents then CharStats.ResetInspectTalents() end
         UpdatePanelLayout()
     end)
 
@@ -825,6 +832,7 @@ eventFrame:SetScript("OnEvent", function(self, ev, a1, a2, a3, a4)
     elseif ev == "PARTY_MEMBERS_CHANGED" or ev == "GROUP_ROSTER_UPDATE" or ev == "RAID_ROSTER_UPDATE" then
         Data:BroadcastTalents(false)
     elseif ev == "PLAYER_TARGET_CHANGED" then
+        if CharStats.ResetInspectTalents then CharStats.ResetInspectTalents() end
         if InspectFrame and InspectFrame:IsVisible() and UnitExists("target") then
             Data:RequestInspectData(UnitName("target"))
             if CharStats.UpdateInspectTalentsUI then
