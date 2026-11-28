@@ -21,6 +21,7 @@ Other character stats are only 100% accuired if they also using the addon, and c
 2. Extract the zip file.
 3. Rename the folder from `CharStats-main` to `CharStats` (remove `-main`!).
 4. Move it into your `Interface\AddOns\` folder.
+5. On the character selection screen, click **AddOns** in the bottom-left corner and check **Load out of date AddOns**.
 
 ## Slash Commands
 
