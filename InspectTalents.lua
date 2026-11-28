@@ -354,12 +354,13 @@ function CharStats.UpdateInspectTalentsUI()
                 else
                     PanelTemplates_DeselectTab(subTabs[t])
                 end
-                local labelFS = subTabs[t]:GetFontString() or subTabs[t].Text or fs
+                local labelFS = fs or subTabs[t]:GetFontString() or subTabs[t].Text
                 if labelFS then
                     labelFS:ClearAllPoints()
                     labelFS:SetWidth(0)
                     labelFS:SetJustifyH("CENTER")
-                    labelFS:SetPoint("CENTER", subTabs[t], "CENTER", 0, t == selectedTalentTab and 2 or 1)
+                    local anchor = m1 or m2 or subTabs[t]
+                    labelFS:SetPoint("CENTER", anchor, "CENTER", 0, t == selectedTalentTab and -1 or -2)
                 end
             end
         end
@@ -563,9 +564,9 @@ function CharStats.InitInspectTalentsUI()
             tab:SetID(t)
             tab:SetText("Tree " .. t)
             if t == 1 then
-                tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 74, -48)
+                tab:SetPoint("TOPLEFT", inspectTalentPanel, "TOPLEFT", 72, -48)
             else
-                tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", -8, 0)
+                tab:SetPoint("LEFT", subTabs[t - 1], "RIGHT", -2, 0)
             end
             PanelTemplates_TabResize(tab, 0)
         else
