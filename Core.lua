@@ -274,6 +274,12 @@ local function UpdatePanelLayout()
     if UIPanelWindows and UIPanelWindows["InspectFrame"] then
         UIPanelWindows["InspectFrame"].width = inspW
     end
+
+    if InspectFrame and InspectFrame:IsVisible() and CharacterFrame and CharacterFrame:IsVisible() then
+        local offset = (inspectPanel and inspectPanel:IsVisible()) and 205 or 0
+        CharacterFrame:ClearAllPoints()
+        CharacterFrame:SetPoint("TOPLEFT", InspectFrame, "TOPRIGHT", offset, 0)
+    end
 end
 
 if not CharStats.IS_CLASSIC then

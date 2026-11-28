@@ -335,13 +335,20 @@ function CharStats.UpdateInspectTalentsUI()
 
     for t = 1, 3 do
         if subTabs[t] then
-            local tabW = math.floor((textWidths[t] or 50) + 24)
-            local fs = getglobal("CharStatsInspectSubTab" .. t .. "Text")
+            local tabName = "CharStatsInspectSubTab" .. t
+            local tabW = math.floor((textWidths[t] or 50) + 28)
+            local fs = getglobal(tabName .. "Text")
             if fs then fs:SetWidth(0) end
             if CharStats.IS_CLASSIC then
                 PanelTemplates_TabResize(subTabs[t], 0, nil, tabW, tabW)
                 subTabs[t]:SetWidth(tabW)
-                if subTabs[t].Middle then subTabs[t].Middle:SetWidth(math.max(10, tabW - 20)) end
+                local midW = math.max(10, tabW - 24)
+                local m1 = getglobal(tabName .. "Middle")
+                local m2 = getglobal(tabName .. "MiddleDisabled")
+                if m1 then m1:SetWidth(midW) end
+                if m2 then m2:SetWidth(midW) end
+                if subTabs[t].Middle then subTabs[t].Middle:SetWidth(midW) end
+                if subTabs[t].MiddleDisabled then subTabs[t].MiddleDisabled:SetWidth(midW) end
                 if subTabs[t].HighlightTexture then subTabs[t].HighlightTexture:SetWidth(tabW) end
             else
                 PanelTemplates_TabResize(0, subTabs[t], tabW)
