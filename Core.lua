@@ -723,6 +723,19 @@ eventFrame:RegisterEvent("UNIT_ATTACK_SPEED")
 eventFrame:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
 eventFrame:RegisterEvent("CHARACTER_POINTS_CHANGED")
 eventFrame:RegisterEvent("CHAT_MSG_ADDON")
+if not CharStats.IS_CLASSIC then
+    eventFrame:RegisterEvent("CHAT_MSG_CHANNEL")
+    local origChatFrameOnEvent = ChatFrame_OnEvent
+    ChatFrame_OnEvent = function(event)
+        if event == "CHAT_MSG_CHANNEL" and arg1 and string.sub(arg1, 1, 6) == "CSYNC:" then
+            return
+        end
+        if (event == "CHAT_MSG_CHANNEL_NOTICE" or event == "CHAT_MSG_CHANNEL_JOIN" or event == "CHAT_MSG_CHANNEL_LEAVE") and arg9 and string.lower(arg9) == "charstatssync" then
+            return
+        end
+        origChatFrameOnEvent(event)
+    end
+end
 eventFrame:RegisterEvent("RAID_ROSTER_UPDATE")
 eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
 
@@ -790,12 +803,22 @@ eventFrame:SetScript("OnEvent", function(self, ev, a1, a2, a3, a4)
         end
     elseif ev == "PLAYER_LOGIN" then
         InitUI()
+        if Data.InitHiddenSyncChannel then
+            Data:InitHiddenSyncChannel()
+        end
         Data:BroadcastTalents(true)
     elseif ev == "CHAT_MSG_ADDON" then
         Data:OnAddonMessage(a1, a2, a4)
         Data:InvalidateCache("target")
         needsUpdate = true
         delayTimer = 0
+    elseif ev == "CHAT_MSG_CHANNEL" then
+        if a1 and string.sub(a1, 1, 6) == "CSYNC:" then
+            Data:OnAddonMessage("CHARSTATS", string.sub(a1, 7), a2)
+            Data:InvalidateCache("target")
+            needsUpdate = true
+            delayTimer = 0
+        end
     elseif ev == "CHARACTER_POINTS_CHANGED" then
         Data:BroadcastTalents(true)
         needsUpdate = true

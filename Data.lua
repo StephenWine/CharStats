@@ -435,11 +435,37 @@ CharStats.SyncedTalents = {
     motwRank = 0, thornsRank = 0, fortRank = 0, spiritRank = 0,
 }
 
-local function SendAddonMsgCompat(msg, channel)
+local SYNC_CHANNEL_NAME = "CharStatsSync"
+
+function Data:InitHiddenSyncChannel()
+    if CharStats.IS_CLASSIC then return end
+    local id = GetChannelName(SYNC_CHANNEL_NAME)
+    if not id or id == 0 then
+        JoinChannelByName(SYNC_CHANNEL_NAME)
+        id = GetChannelName(SYNC_CHANNEL_NAME)
+    end
+    if id and id > 0 and DEFAULT_CHAT_FRAME and RemoveChatWindowChannel then
+        RemoveChatWindowChannel(DEFAULT_CHAT_FRAME:GetID(), SYNC_CHANNEL_NAME)
+    end
+end
+
+local function SendHiddenChannelMsg(msg)
+    if CharStats.IS_CLASSIC then return end
+    local id = GetChannelName(SYNC_CHANNEL_NAME)
+    if not id or id == 0 then
+        Data:InitHiddenSyncChannel()
+        id = GetChannelName(SYNC_CHANNEL_NAME)
+    end
+    if id and id > 0 then
+        SendChatMessage("CSYNC:" .. msg, "CHANNEL", nil, id)
+    end
+end
+
+local function SendAddonMsgCompat(msg, channel, target)
     if C_ChatInfo and C_ChatInfo.SendAddonMessage then
-        C_ChatInfo.SendAddonMessage("CHARSTATS", msg, channel)
+        C_ChatInfo.SendAddonMessage("CHARSTATS", msg, channel, target)
     elseif SendAddonMessage then
-        SendAddonMessage("CHARSTATS", msg, channel)
+        SendAddonMessage("CHARSTATS", msg, channel, target)
     end
 end
 
@@ -508,8 +534,9 @@ function Data:LoadSelfInspectData()
     local pts = {}
     local ranks = {}
     for t = 1, 3 do
-        local _, _, points = GetTalentTabInfo(t)
-        pts[t] = points or 0
+        local a1, a2, a3, a4, a5 = GetTalentTabInfo(t)
+        local points = CharStats.IS_CLASSIC and a5 or a3
+        pts[t] = tonumber(points) or 0
         local rStr = ""
         for i = 1, GetNumTalents(t) do
             local _, _, _, _, rank = GetTalentInfo(t, i)
@@ -542,6 +569,13 @@ function Data:RequestInspectData(targetName)
         return
     end
     SendComm("REQ:" .. targetName)
+    if CharStats.IS_CLASSIC then
+        if UnitIsPlayer("target") and UnitFactionGroup("target") == UnitFactionGroup("player") then
+            SendAddonMsgCompat("REQ:" .. targetName, "WHISPER", targetName)
+        end
+    else
+        SendHiddenChannelMsg("REQ:" .. targetName)
+    end
 end
 
 function Data:PushStatsOnGearChange()
@@ -566,13 +600,13 @@ function Data:SendMyInspectData(requester)
         string.format("%d/%d/%d/%d/%d/%d", self:GetSchoolDamage("arcane","player"), self:GetSchoolDamage("fire","player"), self:GetSchoolDamage("frost","player"), self:GetSchoolDamage("holy","player"), self:GetSchoolDamage("nature","player"), self:GetSchoolDamage("shadow","player")),
         class or "WARRIOR"
     )
-    SendComm(s)
 
     local tabPts = {}
     local tabRanks = {}
     for t = 1, 3 do
-        local _, _, points = GetTalentTabInfo(t)
-        table.insert(tabPts, tostring(points or 0))
+        local a1, a2, a3, a4, a5 = GetTalentTabInfo(t)
+        local points = CharStats.IS_CLASSIC and a5 or a3
+        table.insert(tabPts, tostring(tonumber(points) or 0))
         local rStr = ""
         for i = 1, GetNumTalents(t) do
             local _, _, _, _, rank = GetTalentInfo(t, i)
@@ -580,7 +614,20 @@ function Data:SendMyInspectData(requester)
         end
         table.insert(tabRanks, rStr)
     end
-    SendComm(string.format("TAL:%s;%s;%s;%s", myName, class or "WARRIOR", table.concat(tabPts, "/"), table.concat(tabRanks, "~")))
+    local talMsg = string.format("TAL:%s;%s;%s;%s", myName, class or "WARRIOR", table.concat(tabPts, "/"), table.concat(tabRanks, "~"))
+
+    SendComm(s)
+    SendComm(talMsg)
+    if requester and requester ~= "" and requester ~= myName then
+        local cleanTarget = string.gsub(requester, "%-.*$", "")
+        if CharStats.IS_CLASSIC then
+            SendAddonMsgCompat(s, "WHISPER", cleanTarget)
+            SendAddonMsgCompat(talMsg, "WHISPER", cleanTarget)
+        else
+            SendHiddenChannelMsg(s)
+            SendHiddenChannelMsg(talMsg)
+        end
+    end
 end
 
 local function SplitStr(str, sep)
@@ -660,7 +707,7 @@ function Data:OnAddonMessage(prefix, msg, sender)
     end
 
     if string.sub(msg, 1, 4) == "REQ:" then
-        local target = string.sub(msg, 5)
+        local target = string.gsub(string.sub(msg, 5), "%-.*$", "")
         if target == UnitName("player") then
             self:SendMyInspectData(sender)
         end
