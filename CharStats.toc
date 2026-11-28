@@ -1,0 +1,12 @@
+## Interface: 11404, 11403, 11402, 11400, 11503, 11200
+## Title: Character Stats
+## Notes: Lightweight extended character stats and inspect talents (1.12.1 & 1.14)
+## Version: 2.3.0
+## SavedVariablesPerCharacter: CharStatsDB
+## Author: Thatiana <Midgard>
+
+Data.lua
+TalentData.lua
+TalentDesc.lua
+InspectTalents.lua
+Core.lua
