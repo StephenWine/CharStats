@@ -356,6 +356,8 @@ function CharStats.UpdateInspectTalentsUI()
                 end
                 if fs then
                     fs:ClearAllPoints()
+                    fs:SetWidth(tabW)
+                    fs:SetJustifyH("CENTER")
                     fs:SetPoint("CENTER", subTabs[t], "CENTER", 0, t == selectedTalentTab and -2 or -3)
                 end
             end
