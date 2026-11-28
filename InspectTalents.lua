@@ -354,11 +354,12 @@ function CharStats.UpdateInspectTalentsUI()
                 else
                     PanelTemplates_DeselectTab(subTabs[t])
                 end
-                if fs then
-                    fs:ClearAllPoints()
-                    fs:SetWidth(tabW)
-                    fs:SetJustifyH("CENTER")
-                    fs:SetPoint("CENTER", subTabs[t], "CENTER", 0, t == selectedTalentTab and -2 or -3)
+                local labelFS = subTabs[t]:GetFontString() or subTabs[t].Text or fs
+                if labelFS then
+                    labelFS:ClearAllPoints()
+                    labelFS:SetWidth(tabW)
+                    labelFS:SetJustifyH("CENTER")
+                    labelFS:SetPoint("CENTER", subTabs[t], "CENTER", 0, t == selectedTalentTab and -2 or -3)
                 end
             end
         end
