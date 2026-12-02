@@ -866,20 +866,18 @@ end
     if v then b.shadow = b.shadow + v end
 
     if not string.find(lowerText, "damage and healing") then
-        v = MatchNum(text, "healing done by spells and effects by up to (%d+)")
-            or MatchNum(text, "Increases healing done by up to (%d+)")
-            or MatchNum(text, "Increases healing done by spells and effects by up to (%d+)")
-            or MatchNum(text, "Healing increased by up to (%d+)")
-            or MatchNum(text, "%+(%d+) Healing Spells")
-            or MatchNum(text, "Healing Spells %+(%d+)")
-            or MatchNum(text, "Healing %+(%d+)")
-            or MatchNum(text, "%+(%d+) Healing$")
+        local cleanLower = string.gsub(lowerText, "|c%x%x%x%x%x%x%x%x", "")
+        cleanLower = string.gsub(cleanLower, "|r", "")
+        v = MatchNum(cleanLower, "healing done by spells and effects by up to (%d+)")
+            or MatchNum(cleanLower, "healing done by magical spells and effects by up to (%d+)")
+            or MatchNum(cleanLower, "increases healing done by up to (%d+)")
+            or MatchNum(cleanLower, "increases healing done by spells and effects by up to (%d+)")
+            or MatchNum(cleanLower, "healing increased by up to (%d+)")
+            or MatchNum(cleanLower, "%+(%d+)%s*healing spells")
+            or MatchNum(cleanLower, "healing spells%s*%+(%d+)")
+            or MatchNum(cleanLower, "healing%s*%+(%d+)")
+            or MatchNum(cleanLower, "%+(%d+)%s*healing")
         if v then b.heal = b.heal + v end
-    end
-
-    v = MatchNum(text, "%+(%d+) Healing ")
-    if v and not string.find(lowerText, "damage") and not string.find(lowerText, "spells") then
-        b.heal = b.heal + v
     end
 
     v = MatchNum(text, "Critical strike chance with spells and melee attacks increased by (%d+)%%")
@@ -1211,8 +1209,13 @@ end
 function Data:HasOffhandWeapon(unit)
     unit = unit or "player"
     if not GetInventoryItemLink(unit, 17) then return false end
-    if unit == "player" and OffhandHasWeapon then
-        return OffhandHasWeapon() == 1
+    if unit == "player" then
+        local _, off = UnitAttackSpeed("player")
+        if off and off > 0 then return true end
+        if OffhandHasWeapon then
+            local hasOH = OffhandHasWeapon()
+            return (hasOH == 1 or hasOH == true)
+        end
     end
     local b = ScanAllBonuses(unit)
     return (b.ohSpeed and b.ohSpeed > 0) and true or false
@@ -1330,13 +1333,13 @@ function Data:GetMeleeSpeed(unit)
     if unit == "player" then
         local main, off = UnitAttackSpeed("player")
         if self:HasOffhandWeapon("player") and off and off > 0 then
-            return string.format("%.2f / %.2f", main or 0, off)
+            return string.format("%.2fs / %.2fs", main or 0, off)
         end
-        return string.format("%.2f", main or 0)
+        return string.format("%.2fs", main or 0)
     end
     local b = ScanAllBonuses(unit)
     if b.mhSpeed > 0 then
-        return (b.ohSpeed > 0) and string.format("%.2f / %.2f", b.mhSpeed, b.ohSpeed) or string.format("%.2f", b.mhSpeed)
+        return (b.ohSpeed > 0) and string.format("%.2fs / %.2fs", b.mhSpeed, b.ohSpeed) or string.format("%.2fs", b.mhSpeed)
     end
     return "N/A"
 end
@@ -1430,12 +1433,12 @@ function Data:GetRangedSpeed(unit)
     if unit == "target" and CharStats.InspectedStats then return CharStats.InspectedStats.rSpd end
     if unit == "player" then
         local speed = UnitRangedDamage("player")
-        return string.format("%.2f", speed or 0)
+        return string.format("%.2fs", speed or 0)
     end
     local b = ScanAllBonuses(unit)
     if b.rSpeed > 0 then
         local spd = b.rSpeed / (1 + (b.rangedHaste / 100))
-        return string.format("%.2f", spd)
+        return string.format("%.2fs", spd)
     end
     return "N/A"
 end
@@ -1661,10 +1664,14 @@ end
 
 function Data:HasSingleSpellStat(statKey, unit)
     unit = unit or "player"
+    if statKey == "heal" then
+        return (tonumber(self:GetHealingPower(unit)) or 0) > 0
+    end
+    if statKey == "spellDmg" then
+        return (tonumber(self:GetSpellDamage(unit)) or 0) > 0
+    end
     if unit == "target" and CharStats.InspectedStats then
         local s = CharStats.InspectedStats
-        if statKey == "spellDmg" then return (tonumber(s.sDmg) or 0) > 0 end
-        if statKey == "heal" then return (tonumber(s.heal) or 0) > 0 end
         if statKey == "spellHit" then
             local h = tonumber((string.gsub(s.sHit or "0", "%%", ""))) or 0
             return h > 0
@@ -2026,7 +2033,11 @@ function Data:PrintGroupHunterAmmo(announceToChat)
             checkedCount = checkedCount + 1
             local expectedLvl, expectedDesc = GetExpectedMinAmmoLvl(uLvl)
             if not ammoName then
-                table.insert(lines, string.format("  %s (%s Lvl %d): |cffaaaaaaNo ammo equipped (or no addon)|r", name, class, uLvl))
+                if synced then
+                    table.insert(lines, string.format("  %s (%s Lvl %d): |cffff5252No ammo equipped!|r", name, class, uLvl))
+                else
+                    table.insert(lines, string.format("  %s (%s Lvl %d): |cffaaaaaaNo addon (unable to check ammo)|r", name, class, uLvl))
+                end
             elseif minLvl > 0 and minLvl < expectedLvl then
                 local warn = string.format("%s (%s Lvl %d) is using weak ammo: [%s] (Req Lvl %d -> should use %s)!", name, class, uLvl, ammoName, minLvl, expectedDesc)
                 table.insert(lines, "  |cffff5252[BAD AMMO]|r " .. warn)
