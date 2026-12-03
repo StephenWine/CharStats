@@ -171,7 +171,17 @@ local STAT_LIST = {
                 end,
                 func = function(u) return Data:GetSpellHitBonus(u) end
             },
-            { label = "MP5 (Regen/Cast)", func = function(u) return Data:GetMP5(u) end, hideIf = function(u) return UnitPowerType(u) ~= 0 end },
+                        {
+                label = "MP5 (Regen/Cast)",
+                hideIf = function(u)
+                    local _, c = UnitClass(u)
+                    if c == "WARRIOR" or c == "ROGUE" then
+                        return not Data:HasSingleSpellStat("mp5", u)
+                    end
+                    return UnitPowerType(u) ~= 0
+                end,
+                func = function(u) return Data:GetMP5(u) end
+            },
         }
     }
 }
@@ -550,6 +560,10 @@ local function RefreshPanel(panel)
         end
     end
     panel.scrollChild:SetHeight(math.abs(yOffset) + 20)
+    local sf = panel.scrollChild:GetParent()
+    if sf and sf.UpdateScrollChildRect then
+        sf:UpdateScrollChildRect()
+    end
 end
 
 local function RefreshAllPanels()
@@ -755,12 +769,24 @@ eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
 local delayTimer = 0
 local inspectTimer = 0
 local pushTimer = 0
+local loginRescanTimer = 0
+local loginRescanCount = 0
 local needsUpdate = false
 local needsBorderUpdate = false
 local needsStatPush = false
 
 eventFrame:SetScript("OnUpdate", function(self, elapsed)
     local dt = elapsed or arg1 or 0
+    if loginRescanCount < 3 then
+        loginRescanTimer = loginRescanTimer + dt
+        if loginRescanTimer >= 1.5 then
+            loginRescanTimer = 0
+            loginRescanCount = loginRescanCount + 1
+            Data:InvalidateCache("player")
+            UpdateGearBorders()
+            RefreshAllPanels()
+        end
+    end
     if inspectPanel and inspectPanel:IsVisible() then
         inspectTimer = inspectTimer + dt
         if inspectTimer >= 0.5 then

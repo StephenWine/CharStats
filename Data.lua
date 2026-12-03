@@ -753,7 +753,10 @@ function Data:OnAddonMessage(prefix, msg, sender)
     end
 end
     local function ParseTooltipText(text, b, isBuff)
-    local lowerText = string.lower(text)
+    if not text or text == "" then return end
+    local cleanText = string.gsub(text, "|c%x%x%x%x%x%x%x%x", "")
+    cleanText = string.gsub(cleanText, "|r", "")
+    local lowerText = string.lower(cleanText)
     local v = nil
 
     v = MatchNum(lowerText, "%+(%d+) strength") or MatchNum(lowerText, "strength %+(%d+)")
@@ -774,7 +777,7 @@ end
     v = MatchNum(lowerText, "%+(%d+) all stats") or MatchNum(lowerText, "all attributes by (%d+)")
     if v then b.allStats = b.allStats + v end
 
-    v = MatchNum(text, "%+(%d+) Attack Power")
+    v = MatchNum(lowerText, "%+(%d+) attack power")
     if v and not string.find(lowerText, "ranged") then b.ap = b.ap + v end
 
     v = MatchNum(lowerText, "melee attack power by (%d+)")
@@ -790,116 +793,145 @@ end
         end
     end
 
-    v = MatchNum(text, "%+(%d+) Ranged Attack Power")
+    v = MatchNum(lowerText, "%+(%d+) ranged attack power")
     if v then b.rap = b.rap + v end
     v = MatchNum(lowerText, "ranged attack speed by (%d+)%%")
     if v then b.rangedHaste = b.rangedHaste + v end
 
-    v = MatchNum(text, "critical strike by (%d+)%%")
+    v = MatchNum(lowerText, "critical strike by (%d+)%%")
     if v and not string.find(lowerText, "spells") then b.meleeCrit = b.meleeCrit + v end
-    v = MatchNum(text, "%+(%d+)%% Critical Strike")
-    if v then b.meleeCrit = b.meleeCrit + v end
-    v = MatchNum(text, "Increased Defense %+(%d+)")
+    v = MatchNum(lowerText, "%+(%d+)%% critical strike")
+    if v and not string.find(lowerText, "spell") then b.meleeCrit = b.meleeCrit + v end
+
+    v = MatchNum(lowerText, "increased defense %+(%d+)")
     if v then b.def = b.def + v end
-    v = MatchNum(text, "Defense %+(%d+)")
-    if v and not string.find(text, "Increased Defense") then b.def = b.def + v end
-    v = MatchNum(text, "chance to dodge an attack by (%d+)%%")
+    v = MatchNum(lowerText, "defense %+(%d+)")
+    if v and not string.find(lowerText, "increased defense") then b.def = b.def + v end
+    v = MatchNum(lowerText, "chance to dodge an attack by (%d+)%%") or MatchNum(lowerText, "dodge %+(%d+)%%")
     if v then b.dodge = b.dodge + v end
     v = MatchNum(lowerText, "armor %+(%d+)")
     if v then b.armor = b.armor + v end
-    v = MatchNum(lowerText, "dodge %+(%d+)%%")
-    if v then b.dodge = b.dodge + v end
-    v = MatchNum(text, "chance to parry an attack by (%d+)%%")
+    v = MatchNum(lowerText, "chance to parry an attack by (%d+)%%")
     if v then b.parry = b.parry + v end
-    v = MatchNum(text, "chance to block attacks with your shield by (%d+)%%")
+    v = MatchNum(lowerText, "chance to block attacks with your shield by (%d+)%%")
     if v then b.block = b.block + v end
 
-    v = MatchNum(text, "chance to hit with ranged weapons by (%d+)%%")
+    v = MatchNum(lowerText, "chance to hit with ranged weapons by (%d+)%%")
     if v then
         b.rangedHit = b.rangedHit + v
     else
-        v = MatchNum(text, "chance to hit by (%d+)%%")
+        v = MatchNum(lowerText, "chance to hit by (%d+)%%")
         if v and not string.find(lowerText, "with spells") then
             b.meleeHit = b.meleeHit + v
             b.rangedHit = b.rangedHit + v
         end
     end
-    v = MatchNum(text, "%+(%d+)%% Hit")
+    v = MatchNum(lowerText, "%+(%d+)%% hit")
     if v and not string.find(lowerText, "spell") and not string.find(lowerText, "ranged") then
         b.meleeHit = b.meleeHit + v
         b.rangedHit = b.rangedHit + v
     end
-    v = MatchNum(text, "%+(%d+)%% Ranged Hit")
+    v = MatchNum(lowerText, "%+(%d+)%% ranged hit")
     if v then b.rangedHit = b.rangedHit + v end
 
-    v = MatchNum(text, "chance to hit with spells by (%d+)%%") or MatchNum(text, "%+(%d+)%% Spell Hit")
+    v = MatchNum(lowerText, "chance to hit with spells by (%d+)%%") or MatchNum(lowerText, "%+(%d+)%% spell hit")
     if v then b.spellHit = b.spellHit + v end
 
-    v = MatchNum(text, "damage and healing done by magical spells and effects by up to (%d+)")
-        or MatchNum(text, "damage and healing done by magical spells and effects by (%d+)")
-        or MatchNum(text, "%+(%d+) Spell Damage and Healing")
-        or MatchNum(text, "Spell Damage %+(%d+)")
-        or MatchNum(text, "Spell Power %+(%d+)")
-        or MatchNum(text, "%+(%d+) Spell Power")
-        or MatchNum(text, "Healing and Spell Damage %+(%d+)")
-    if v then b.spellDmg = b.spellDmg + v; b.heal = b.heal + v end
+    local hSplit = MatchNum(lowerText, "%+(%d+) healing and %+%d+ spell damage")
+    local sSplit = MatchNum(lowerText, "%+%d+ healing and %+(%d+) spell damage")
+    if hSplit and sSplit then
+        b.heal = b.heal + hSplit
+        b.spellDmg = b.spellDmg + sSplit
+    else
+        v = MatchNum(lowerText, "damage and healing done by magical spells and effects by up to (%d+)")
+            or MatchNum(lowerText, "damage and healing done by magical spells and effects by (%d+)")
+            or MatchNum(lowerText, "damage and healing done by spells and effects by up to (%d+)")
+            or MatchNum(lowerText, "%+(%d+) spell damage and healing")
+            or MatchNum(lowerText, "healing and spell damage %+(%d+)")
+            or MatchNum(lowerText, "spell power %+(%d+)")
+            or MatchNum(lowerText, "%+(%d+) spell power")
+        if v then
+            b.spellDmg = b.spellDmg + v
+            b.heal = b.heal + v
+        end
 
-    v = MatchNum(text, "%+(%d+) Spell Damage")
-    if v and not string.find(lowerText, "healing") then b.spellDmg = b.spellDmg + v; b.heal = b.heal + v end
+        if not string.find(lowerText, "healing") then
+            v = MatchNum(lowerText, "%+(%d+) spell damage")
+                or MatchNum(lowerText, "spell damage %+(%d+)")
+                or MatchNum(lowerText, "spell damage increased by up to (%d+)")
+                or MatchNum(lowerText, "increases spell damage by up to (%d+)")
+                or MatchNum(lowerText, "increases spell damage by (%d+)")
+                or MatchNum(lowerText, "damage done by magical spells and effects by up to (%d+)")
+            if v then b.spellDmg = b.spellDmg + v end
+        end
 
-    v = MatchNum(text, "Spell damage increased by up to (%d+)")
-        or MatchNum(text, "Increases spell damage by up to (%d+)")
-        or MatchNum(text, "Increases spell damage by (%d+)")
-    if v then b.spellDmg = b.spellDmg + v end
-
-    v = MatchNum(text, "damage done by Arcane spells and effects by up to (%d+)")
-    if v then b.arcane = b.arcane + v end
-    v = MatchNum(text, "damage done by Fire spells and effects by up to (%d+)") or MatchNum(text, "Fire Damage %+(%d+)")
-    if v then b.fire = b.fire + v end
-    v = MatchNum(text, "damage done by Frost spells and effects by up to (%d+)") or MatchNum(text, "Frost Damage %+(%d+)")
-    if v then b.frost = b.frost + v end
-    v = MatchNum(text, "damage done by Holy spells and effects by up to (%d+)")
-    if v then b.holy = b.holy + v end
-    v = MatchNum(text, "damage done by Nature spells and effects by up to (%d+)")
-    if v then b.nature = b.nature + v end
-    v = MatchNum(text, "damage done by Shadow spells and effects by up to (%d+)") or MatchNum(text, "Shadow Damage %+(%d+)")
-    if v then b.shadow = b.shadow + v end
-
-    if not string.find(lowerText, "damage and healing") then
-        local cleanLower = string.gsub(lowerText, "|c%x%x%x%x%x%x%x%x", "")
-        cleanLower = string.gsub(cleanLower, "|r", "")
-        v = MatchNum(cleanLower, "healing done by spells and effects by up to (%d+)")
-            or MatchNum(cleanLower, "healing done by magical spells and effects by up to (%d+)")
-            or MatchNum(cleanLower, "increases healing done by up to (%d+)")
-            or MatchNum(cleanLower, "increases healing done by spells and effects by up to (%d+)")
-            or MatchNum(cleanLower, "healing increased by up to (%d+)")
-            or MatchNum(cleanLower, "%+(%d+)%s*healing spells")
-            or MatchNum(cleanLower, "healing spells%s*%+(%d+)")
-            or MatchNum(cleanLower, "healing%s*%+(%d+)")
-            or MatchNum(cleanLower, "%+(%d+)%s*healing")
-        if v then b.heal = b.heal + v end
+        if not string.find(lowerText, "damage") then
+            v = MatchNum(lowerText, "healing done by spells and effects by up to (%d+)")
+                or MatchNum(lowerText, "healing done by magical spells and effects by up to (%d+)")
+                or MatchNum(lowerText, "increases healing done by up to (%d+)")
+                or MatchNum(lowerText, "increases healing done by spells and effects by up to (%d+)")
+                or MatchNum(lowerText, "increases healing by up to (%d+)")
+                or MatchNum(lowerText, "healing increased by up to (%d+)")
+                or MatchNum(lowerText, "%+(%d+) healing spells")
+                or MatchNum(lowerText, "healing spells %+(%d+)")
+                or MatchNum(lowerText, "healing power %+(%d+)")
+                or MatchNum(lowerText, "%+(%d+) healing power")
+                or MatchNum(lowerText, "healing %+(%d+)")
+                or MatchNum(lowerText, "%+(%d+) healing")
+            if v then b.heal = b.heal + v end
+        end
     end
 
-    v = MatchNum(text, "Critical strike chance with spells and melee attacks increased by (%d+)%%")
-        or MatchNum(text, "critical strike chance with spells and attacks by (%d+)%%")
+    v = MatchNum(lowerText, "damage done by arcane spells and effects by up to (%d+)")
+        or MatchNum(lowerText, "%+(%d+) arcane spell damage")
+        or MatchNum(lowerText, "arcane damage %+(%d+)")
+    if v then b.arcane = b.arcane + v end
+
+    v = MatchNum(lowerText, "damage done by fire spells and effects by up to (%d+)")
+        or MatchNum(lowerText, "%+(%d+) fire spell damage")
+        or MatchNum(lowerText, "fire damage %+(%d+)")
+    if v then b.fire = b.fire + v end
+
+    v = MatchNum(lowerText, "damage done by frost spells and effects by up to (%d+)")
+        or MatchNum(lowerText, "%+(%d+) frost spell damage")
+        or MatchNum(lowerText, "frost damage %+(%d+)")
+    if v then b.frost = b.frost + v end
+
+    v = MatchNum(lowerText, "damage done by holy spells and effects by up to (%d+)")
+        or MatchNum(lowerText, "%+(%d+) holy spell damage")
+        or MatchNum(lowerText, "holy damage %+(%d+)")
+    if v then b.holy = b.holy + v end
+
+    v = MatchNum(lowerText, "damage done by nature spells and effects by up to (%d+)")
+        or MatchNum(lowerText, "%+(%d+) nature spell damage")
+        or MatchNum(lowerText, "nature damage %+(%d+)")
+    if v then b.nature = b.nature + v end
+
+    v = MatchNum(lowerText, "damage done by shadow spells and effects by up to (%d+)")
+        or MatchNum(lowerText, "%+(%d+) shadow spell damage")
+        or MatchNum(lowerText, "shadow damage %+(%d+)")
+    if v then b.shadow = b.shadow + v end
+
+    v = MatchNum(lowerText, "critical strike chance with spells and melee attacks increased by (%d+)%%")
+        or MatchNum(lowerText, "critical strike chance with spells and attacks by (%d+)%%")
     if v then b.spellCrit = b.spellCrit + v; b.meleeCrit = b.meleeCrit + v end
 
-    v = MatchNum(text, "critical strike with spells by (%d+)%%")
-        or MatchNum(text, "critical hit with spells by (%d+)%%")
-        or MatchNum(text, "critical chance of spells by (%d+)%%")
-        or MatchNum(text, "spell critical chance by (%d+)%%")
-        or MatchNum(text, "%+(%d+)%% Spell Critical Strike")
+    v = MatchNum(lowerText, "critical strike with spells by (%d+)%%")
+        or MatchNum(lowerText, "critical hit with spells by (%d+)%%")
+        or MatchNum(lowerText, "critical chance of spells by (%d+)%%")
+        or MatchNum(lowerText, "spell critical chance by (%d+)%%")
+        or MatchNum(lowerText, "%+(%d+)%% spell critical strike")
     if v then b.spellCrit = b.spellCrit + v end
 
-    v = MatchNum(text, "critical strike with Holy spells by (%d+)%%")
+    v = MatchNum(lowerText, "critical strike with holy spells by (%d+)%%")
     if v then b.holyCrit = b.holyCrit + v end
 
-    v = MatchNum(text, "Restores (%d+) mana per 5 sec")
-        or MatchNum(text, "Mana Regen (%d+) per 5 sec")
-        or MatchNum(text, "%+(%d+) Mana every 5 sec")
+    v = MatchNum(lowerText, "restores (%d+) mana per 5 sec")
+        or MatchNum(lowerText, "mana regen (%d+) per 5 sec")
+        or MatchNum(lowerText, "%+(%d+) mana every 5 sec")
     if v then b.mp5 = b.mp5 + v end
 
-    v = MatchNum(text, "Restores (%d+) mana every 5 seconds")
+    v = MatchNum(lowerText, "restores (%d+) mana every 5 seconds")
     if v then
         if isBuff then
             local _, class = UnitClass("player")
@@ -909,7 +941,7 @@ end
         b.mp5 = b.mp5 + v
     end
 
-    v = MatchNum(text, "Restores (%d+) mana every 2 seconds")
+    v = MatchNum(lowerText, "restores (%d+) mana every 2 seconds")
     if v then
         v = v * 2.5
         if isBuff then
@@ -920,18 +952,19 @@ end
         b.mp5 = b.mp5 + v
     end
 
-    v = MatchNum(text, "Allows (%d+)%% of your Mana regeneration to continue while casting")
-        or MatchNum(text, "(%d+)%% of your Mana regeneration continuing while casting")
+    v = MatchNum(lowerText, "allows (%d+)%% of your mana regeneration to continue while casting")
+        or MatchNum(lowerText, "(%d+)%% of your mana regeneration continuing while casting")
     if v then b.castingRegenPct = b.castingRegenPct + v end
 
-    if string.find(text, "Mana regeneration increased by 400%%") then
+    if string.find(lowerText, "mana regeneration increased by 400%%") then
         b.spiritRegenMult = 4
         b.castingRegenPct = 100
     end
 
-    v = MatchNum(text, "movement speed by (%d+)%% while in Bear, Cat, or Travel Form")
+    v = MatchNum(lowerText, "movement speed by (%d+)%% while in bear, cat, or travel form")
     if v then b.druidFormSetSpeed = b.druidFormSetSpeed + v end
 end
+
 local function ScanAllBonuses(unit)
     unit = unit or "player"
     if cachedBonuses[unit] then return cachedBonuses[unit] end
@@ -1670,11 +1703,24 @@ function Data:HasSingleSpellStat(statKey, unit)
     if statKey == "spellDmg" then
         return (tonumber(self:GetSpellDamage(unit)) or 0) > 0
     end
+    if statKey == "mp5" then
+        if unit == "target" and CharStats.InspectedStats then
+            local mStr = CharStats.InspectedStats.mp5 or "0.0 / 0.0"
+            local m1 = MatchNum(mStr, "([%d%.]+)") or 0
+            return m1 > 0
+        end
+        local b = ScanAllBonuses(unit)
+        return (b.mp5 or 0) > 0
+    end
     if unit == "target" and CharStats.InspectedStats then
         local s = CharStats.InspectedStats
         if statKey == "spellHit" then
             local h = tonumber((string.gsub(s.sHit or "0", "%%", ""))) or 0
             return h > 0
+        end
+        if statKey == "spellCrit" then
+            local c = tonumber((string.gsub(s.sCrit or "0", "%%", ""))) or 0
+            return c > 0
         end
         return (tonumber(s[statKey]) or 0) > 0
     end
@@ -1688,6 +1734,7 @@ function Data:HasAnySpellBonus(unit)
         or self:HasSingleSpellStat("heal", unit)
         or self:HasSingleSpellStat("spellCrit", unit)
         or self:HasSingleSpellStat("spellHit", unit)
+        or self:HasSingleSpellStat("mp5", unit)
         or self:HasSpecificSchoolDamage("arcane", unit)
         or self:HasSpecificSchoolDamage("fire", unit)
         or self:HasSpecificSchoolDamage("frost", unit)
